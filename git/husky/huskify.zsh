@@ -29,6 +29,7 @@ check_template() {
   [[ -f "$template_dir/.setup/commit-msg"       ]] || log_error "Missing template: commit-msg"
   [[ -f "$template_dir/.setup/bump-version.cjs" ]] || log_error "Missing template: bump-version.cjs"
   [[ -f "$template_dir/.setup/generate-patch.sh" ]] || log_error "Missing template: generate-patch.sh"
+  [[ -f "$template_dir/.setup/eslint.config.js" ]] || log_error "Missing template: eslint.config.js"
 }
 
 setup_symlink() {
@@ -145,7 +146,11 @@ sync_hooks_and_scripts() {
   chmod +x .husky/pre-commit .husky/post-commit .husky/commit-msg \
            .husky/bump-version.cjs .husky/generate-patch.sh
 
-  log_ok "Hooks and scripts synced into .husky/"
+  # Copy eslint config to repo root
+  cp -f "$src/.setup/eslint.config.js" ./eslint.config.js
+  chmod 644 ./eslint.config.js
+
+  log_ok "Hooks, scripts, and ESLint config synced"
 }
 
 ensure_prepare_script() {
@@ -161,6 +166,59 @@ if (!pkg.scripts.prepare || !String(pkg.scripts.prepare).includes('husky')) {
   console.log('prepare script already OK.');
 }
 EOF
+}
+
+ensure_eslint_deps() {
+  local changed=0
+
+  changed=$(node --input-type=commonjs <<'EOF'
+const fs = require('fs');
+const pkg = JSON.parse(fs.readFileSync('./package.json', 'utf8'));
+
+const required = {
+  'eslint': '^9.17.0',
+  'globals': '^15.14.0',
+  'typescript-eslint': '^8.34.0'
+};
+
+let modified = false;
+
+// Ensure devDependencies exists
+if (!pkg.devDependencies) {
+  pkg.devDependencies = {};
+  modified = true;
+}
+
+// Add or update required eslint-related packages
+for (const [name, version] of Object.entries(required)) {
+  if (!pkg.devDependencies[name]) {
+    pkg.devDependencies[name] = version;
+    console.log('  + devDependency: ' + name + '@' + version);
+    modified = true;
+  }
+}
+
+// Ensure "type": "module" is set
+if (!pkg.type || pkg.type !== 'module') {
+  pkg.type = 'module';
+  console.log('  + "type": "module"');
+  modified = true;
+}
+
+if (modified) {
+  fs.writeFileSync('./package.json', JSON.stringify(pkg, null, 2) + '\n');
+  process.exit(1);
+}
+process.exit(0);
+EOF
+  )
+
+  if [[ $? -eq 1 ]]; then
+    log_ok "ESLint deps added to package.json"
+    log_warn "Run 'npm install' to install the new dependencies"
+  else
+    log_ok "ESLint deps already present in package.json"
+  fi
 }
 
 run_setup() {
@@ -183,6 +241,7 @@ run_setup() {
   # 3. install new files to [local_install]/.husky
   sync_hooks_and_scripts "$template_dir"
   ensure_prepare_script
+  ensure_eslint_deps
 
   # 4. run ignorify to clean up .ignore file organization, ensure .husky tracked
   [[ -x "$ignorify_script" ]] || log_error "Missing or not executable ignorify script: $ignorify_script"
@@ -194,18 +253,26 @@ run_setup() {
 
 usage() {
   print "Usage:"
-  print "  $script_name --setup              Install global symlink to ~/bin"
+  print "  $script_name --setup | -s         Install global symlink to ~/bin"
   print "  $script_name <dir> [dir ...]      Apply husky config to target repo(s)"
   print "  $script_name .                    Apply to current directory"
+  print "  $script_name --version | -v       Retrieve current package.json version"
   exit 1
 }
 
 main() {
   [[ $# -eq 0 ]] && usage
 
-  if [[ "${1:-}" == "--setup" ]]; then
+  if [[ "${1:-}" == "--setup" || "${1:-}" == "-s" ]]; then
     check_template
     setup_symlink
+    exit 0
+  fi
+
+  if [[ "${1:-}" == "--version" || "${1:-}" == "-v" ]]; then
+    [[ -d "./.husky" ]] || log_error "Husky not installed"
+    local package_version="$(grep -e 'version' package.json | cut -d\" -f4)"
+    print "$package_version"
     exit 0
   fi
 
