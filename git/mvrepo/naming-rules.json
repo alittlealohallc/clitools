@@ -1,0 +1,38 @@
+{
+    "prefaceIds": ["client", "tools", "template", "apps", "study", "docs"],
+    "segments": {
+      "prefaceId": {
+        "minLen": 4,
+        "maxLen": 8,
+        "pattern": "^[a-z]+$"
+      },
+      "clientId": {
+        "minLen": 3,
+        "maxLen": 20,
+        "pattern": "^[a-z0-9]+$"
+      },
+      "appId": {
+        "minLen": 3,
+        "maxLen": 20,
+        "pattern": "^[a-z0-9]+$"
+      },
+      "projectId": {
+        "minLen": 3,
+        "maxLen": 20,
+        "pattern": "^[a-z0-9v]+$"
+      },
+      "assetId": {
+        "minLen": 2,
+        "maxLen": 10,
+        "pattern": "^[a-z0-9v]+$"
+      }
+    },
+    "totalMaxLen": 100,
+    "defaultOrg": "aloha",
+    "baseDirs": [
+      "~/git",
+      "~/git/github",
+      "~/git/gitlab"
+    ]
+}
+  
