@@ -23,7 +23,7 @@ Technical repository of scripts and tools to make my life a little better, and m
 │   └── readme-gen/       # creates a skeleton README.md after reading repo files and folders
 ├── perl/                 # --- Perl tools --- [^modules]
 │   ├── parser/           
-│   │   ├── dirParser.pl  # Parses folder structure of given path and returns count of files and folders  
+│   │   └── dirParser.pl  # Parses folder structure of given path and returns count of files and folders  
 │   ├── Passman/           
 │   │   ├── Passman.pm    # Perl module use to perform encryption/decryption of passwords and file
 │   │   └── Passman.pl    # script tool to use `Passman.pm` to manage passwords
